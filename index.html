@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<title>Crypto Tracker</title>
+<style>
+:root{--bg:#121212;--card:#1e1e1e;--brd:#2c2c2c;--txt:#fff;--sec:#a0a0a0;--acc:#00ff9d;--err:#ff4d4d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--txt);margin:0;padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;min-height:100dvh}
+header{text-align:center;margin-bottom:20px;width:100%}
+h1{font-size:clamp(1.6rem,4vw,2.2rem);margin:0 0 6px}
+.status{font-size:.85rem;color:var(--sec)}
+.controls{margin-bottom:24px;width:100%;max-width:420px;display:flex;gap:12px}
+.switch{display:flex;background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:4px;min-height:48px}
+.c-btn{background:transparent;color:var(--sec);border:none;padding:0 16px;font-size:.95rem;font-weight:700;border-radius:8px;cursor:pointer;touch-action:manipulation}
+.c-btn.active{background:var(--acc);color:var(--bg)}
+.r-btn{background:var(--acc);color:var(--bg);border:none;min-height:48px;flex-grow:1;padding:12px 20px;font-size:1rem;font-weight:700;border-radius:12px;cursor:pointer;touch-action:manipulation}
+.r-btn:disabled{opacity:.5;cursor:not-allowed}
+.spinner{border:4px solid rgba(255,255,255,.15);border-top:4px solid var(--acc);border-radius:50%;width:36px;height:36px;animation:spin .9s linear infinite;margin:0 auto 20px;display:none}
+@keyframes spin{100%{transform:rotate(360deg)}}
+.error{color:var(--err);background:rgba(255,77,77,.1);border:1px solid rgba(255,77,77,.3);padding:12px 16px;border-radius:12px;text-align:center;margin-bottom:20px;width:100%;max-width:480px;display:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%;max-width:1040px;flex-grow:1;align-content:start}
+.card{background:var(--card);border:1px solid var(--brd);border-radius:16px;padding:24px 20px;box-shadow:0 6px 16px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;text-align:center}
+.name{font-size:1.05rem;font-weight:700;color:var(--sec);margin-bottom:8px;text-transform:uppercase}
+.price{font-size:clamp(1.6rem,3.5vw,1.9rem);font-weight:700;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.change{font-size:.95rem;font-weight:600;padding:4px 10px;border-radius:8px;font-variant-numeric:tabular-nums}
+.pos{color:var(--acc);background:rgba(0,255,157,.1)}
+.neg{color:var(--err);background:rgba(255,77,77,.1)}
+footer{margin-top:40px;padding-top:16px;text-align:center;color:var(--sec);font-size:.9rem}
+footer a{color:var(--acc);text-decoration:none;font-weight:600}
+@media(max-width:600px){.grid{grid-template-columns:1fr;gap:12px}.card{padding:18px 16px}}
+</style>
+</head>
+<body>
+<header><h1>Crypto Tracker</h1><div class="status" id="st">Автообновление: 30с</div></header>
+<div class="controls"><div class="switch"><button type="button" class="c-btn active" data-cur="usd">USD</button><button type="button" class="c-btn" data-cur="rub">RUB</button></div><button type="button" class="r-btn" id="rBtn">Обновить</button></div>
+<div class="spinner" id="sp"></div><div class="error" id="err"></div><div class="grid" id="grid"></div>
+<footer>Разработал: <a href="https://t.me/gymbrazzz" target="_blank" rel="noopener noreferrer">@gymbrazzz</a></footer>
+<script>
+const COINS=[{id:'bitcoin',name:'Bitcoin'},{id:'ethereum',name:'Ethereum'},{id:'solana',name:'Solana'}],URL='https://coingecko.com cur='usd',cache=null,sec=30,tid=null;const rBtn=document.getElementById('rBtn'),sp=document.getElementById('sp'),err=document.getElementById('err'),grid=document.getElementById('grid'),st=document.getElementById('st'),cBtns=document.querySelectorAll('.c-btn');
+async function load(silent){rBtn.disabled=true;if(!silent&&!cache)sp.style.display='block';err.style.display='none';try{const res=await fetch(URL);if(!res.ok)throw new Error(res.status);cache=await res.json();render(cache)}catch(e){err.textContent='Ошибка загрузки. Проверьте сеть.';err.style.display='block'}finally{rBtn.disabled=false;sp.style.display='none';reset()}}
+function fmt(v,c){return c==='rub'?v.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽':'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function render(data){if(!data)return;grid.innerHTML='';const k=cur+'_24h_change';COINS.forEach(function(c){const d=data[c.id];if(!d)return;const p=typeof d[cur]==='number'?d[cur]:0,ch=typeof d[k]==='number'?d[k]:0,pos=ch>=0;const card=document.createElement('div');card.className='card';const n=document.createElement('div');n.className='name';n.textContent=c.name;const pr=document.createElement('div');pr.className='price';pr.textContent=fmt(p,cur);const cg=document.createElement('div');cg.className='change '+(pos?'pos':'neg');cg.textContent=(pos?'+':'')+ch.toFixed(2)+'% (24ч)';card.append(n,pr,cg);grid.appendChild(card)})}
+function reset(){clearInterval(tid);sec=30;st.textContent='Автообновление через '+sec+'с';tid=setInterval(function(){if(document.hidden)return;if(--sec<=0)load(true);else st.textContent='Автообновление через '+sec+'с'},1000)}
+cBtns.forEach(function(b){b.addEventListener('click',function(){if(b.dataset.cur===cur)return;cur=b.dataset.cur;cBtns.forEach(function(x){x.classList.toggle('active',x===b)});render(cache)})});rBtn.addEventListener('click',function(){load(false)});load(false);
+</script>
+</body>
+</html>
