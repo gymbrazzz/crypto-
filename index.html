@@ -34,17 +34,135 @@ footer a{color:var(--acc);text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
-<header><h1>Crypto Tracker</h1><div class="status" id="st">Автообновление: 30с</div></header>
-<div class="controls"><div class="switch"><button type="button" class="c-btn active" data-cur="usd">USD</button><button type="button" class="c-btn" data-cur="rub">RUB</button></div><button type="button" class="r-btn" id="rBtn">Обновить</button></div>
-<div class="spinner" id="sp"></div><div class="error" id="err"></div><div class="grid" id="grid"></div>
-<footer>Разработал: <a href="https://t.me/gymbrazzz" target="_blank" rel="noopener noreferrer">@gymbrazzz</a></footer>
+<header>
+  <h1>Crypto Tracker</h1>
+  <div class="status" id="st">Загрузка...</div>
+</header>
+<div class="controls">
+  <div class="switch">
+    <button type="button" class="c-btn active" data-cur="usd">USD</button>
+    <button type="button" class="c-btn" data-cur="rub">RUB</button>
+  </div>
+  <button type="button" class="r-btn" id="rBtn">Обновить</button>
+</div>
+<div class="spinner" id="sp"></div>
+<div class="error" id="err"></div>
+<div class="grid" id="grid"></div>
+<footer>Разработал: <a href="https://t.me" target="_blank" rel="noopener noreferrer">@gymbrazzz</a></footer>
 <script>
-const COINS=[{id:'bitcoin',name:'Bitcoin'},{id:'ethereum',name:'Ethereum'},{id:'solana',name:'Solana'}],URL='https://coingecko.com cur='usd',cache=null,sec=30,tid=null;const rBtn=document.getElementById('rBtn'),sp=document.getElementById('sp'),err=document.getElementById('err'),grid=document.getElementById('grid'),st=document.getElementById('st'),cBtns=document.querySelectorAll('.c-btn');
-async function load(silent){rBtn.disabled=true;if(!silent&&!cache)sp.style.display='block';err.style.display='none';try{const res=await fetch(URL);if(!res.ok)throw new Error(res.status);cache=await res.json();render(cache)}catch(e){err.textContent='Ошибка загрузки. Проверьте сеть.';err.style.display='block'}finally{rBtn.disabled=false;sp.style.display='none';reset()}}
-function fmt(v,c){return c==='rub'?v.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽':'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
-function render(data){if(!data)return;grid.innerHTML='';const k=cur+'_24h_change';COINS.forEach(function(c){const d=data[c.id];if(!d)return;const p=typeof d[cur]==='number'?d[cur]:0,ch=typeof d[k]==='number'?d[k]:0,pos=ch>=0;const card=document.createElement('div');card.className='card';const n=document.createElement('div');n.className='name';n.textContent=c.name;const pr=document.createElement('div');pr.className='price';pr.textContent=fmt(p,cur);const cg=document.createElement('div');cg.className='change '+(pos?'pos':'neg');cg.textContent=(pos?'+':'')+ch.toFixed(2)+'% (24ч)';card.append(n,pr,cg);grid.appendChild(card)})}
-function reset(){clearInterval(tid);sec=30;st.textContent='Автообновление через '+sec+'с';tid=setInterval(function(){if(document.hidden)return;if(--sec<=0)load(true);else st.textContent='Автообновление через '+sec+'с'},1000)}
-cBtns.forEach(function(b){b.addEventListener('click',function(){if(b.dataset.cur===cur)return;cur=b.dataset.cur;cBtns.forEach(function(x){x.classList.toggle('active',x===b)});render(cache)})});rBtn.addEventListener('click',function(){load(false)});load(false);
+var COINS = [
+  { id: 'bitcoin', name: 'Bitcoin' },
+  { id: 'ethereum', name: 'Ethereum' },
+  { id: 'solana', name: 'Solana' }
+];
+var API_BASE = 'https://coingecko.com';
+var API_PARAMS = '?ids=bitcoin,ethereum,solana&vs_currencies=usd,rub&include_24hr_change=true';
+var cur = 'usd';
+var cache = null;
+var sec = 30;
+var tid = null;
+
+var rBtn = document.getElementById('rBtn');
+var sp = document.getElementById('sp');
+var err = document.getElementById('err');
+var grid = document.getElementById('grid');
+var st = document.getElementById('st');
+var cBtns = document.querySelectorAll('.c-btn');
+
+async function load(silent) {
+  rBtn.disabled = true;
+  if (!silent && !cache) {
+    sp.style.display = 'block';
+  }
+  err.style.display = 'none';
+  try {
+    var res = await fetch(API_BASE + API_PARAMS);
+    if (!res.ok) {
+      throw new Error('Status: ' + res.status);
+    }
+    cache = await res.json();
+    render(cache);
+  } catch (e) {
+    err.textContent = 'Ошибка загрузки курсов. Нажмите «Обновить» чуть позже.';
+    err.style.display = 'block';
+  } finally {
+    rBtn.disabled = false;
+    sp.style.display = 'none';
+    reset();
+  }
+}
+
+function fmt(v, c) {
+  if (c === 'rub') {
+    return v.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
+  }
+  return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function render(data) {
+  if (!data) return;
+  grid.innerHTML = '';
+  var k = cur + '_24h_change';
+  COINS.forEach(function(c) {
+    var d = data[c.id];
+    if (!d) return;
+    var p = typeof d[cur] === 'number' ? d[cur] : 0;
+    var ch = typeof d[k] === 'number' ? d[k] : 0;
+    var pos = ch >= 0;
+
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    var n = document.createElement('div');
+    n.className = 'name';
+    n.textContent = c.name;
+
+    var pr = document.createElement('div');
+    pr.className = 'price';
+    pr.textContent = fmt(p, cur);
+
+    var cg = document.createElement('div');
+    cg.className = 'change ' + (pos ? 'pos' : 'neg');
+    cg.textContent = (pos ? '+' : '') + ch.toFixed(2) + '% (24ч)';
+
+    card.appendChild(n);
+    card.appendChild(pr);
+    card.appendChild(cg);
+    grid.appendChild(card);
+  });
+}
+
+function reset() {
+  clearInterval(tid);
+  sec = 30;
+  st.textContent = 'Автообновление через ' + sec + 'с';
+  tid = setInterval(function() {
+    if (document.hidden) return;
+    sec = sec - 1;
+    if (sec <= 0) {
+      load(true);
+    } else {
+      st.textContent = 'Автообновление через ' + sec + 'с';
+    }
+  }, 1000);
+}
+
+cBtns.forEach(function(b) {
+  b.addEventListener('click', function() {
+    if (b.dataset.cur === cur) return;
+    cur = b.dataset.cur;
+    cBtns.forEach(function(x) {
+      x.classList.toggle('active', x === b);
+    });
+    render(cache);
+  });
+});
+
+rBtn.addEventListener('click', function() {
+  load(false);
+});
+
+load(false);
 </script>
 </body>
 </html>
