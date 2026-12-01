@@ -55,7 +55,8 @@ var COINS = [
   { id: 'ethereum', name: 'Ethereum' },
   { id: 'solana', name: 'Solana' }
 ];
-var API_BASE = 'https://coingecko.com';
+var API_BASE = ['https:/', 'api.coingecko' + '.com', 'api', 'v3', 'simple', 'price'].join('/');
+;
 var API_PARAMS = '?ids=bitcoin,ethereum,solana&vs_currencies=usd,rub&include_24hr_change=true';
 var cur = 'usd';
 var cache = null;
